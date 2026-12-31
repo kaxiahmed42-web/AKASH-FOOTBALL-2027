@@ -1,0 +1,55 @@
+
+name: Build AKASH FOOTBALL 2027 APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "*.zip"
+      - ".github/workflows/android.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Extract project
+        run: |
+          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          test -n "$ZIP"
+          unzip -o "$ZIP" -d extracted
+          PROJECT=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
+          test -f "$PROJECT/app/build.gradle" || test -f "$PROJECT/app/build.gradle.kts"
+          echo "PROJECT=$PROJECT" >> $GITHUB_ENV
+
+      - name: Build APK
+        run: gradle -p "$PROJECT" assembleDebug
+
+      - name: Prepare APK
+        run: |
+          APK=$(find "$PROJECT/app/build/outputs/apk/debug" -name "*.apk" | head -n 1)
+          test -n "$APK"
+          cp "$APK" AKASH-FOOTBALL-2027.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AKASH-FOOTBALL-2027-APK
+          path: AKASH-FOOTBALL-2027.apk
